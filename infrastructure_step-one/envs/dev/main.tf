@@ -84,7 +84,7 @@ module "iam" {
 }
 
 module "secrets_manager" {
-  source = "../../modules/secrets-manager"
+  source = "../../modules/secrete-manager"
 
   project     = local.project
   env         = local.env
