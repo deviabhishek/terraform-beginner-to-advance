@@ -1,5 +1,5 @@
 # --------------------------------------------------
-# ZenPharma Development Environment - managed by GitHub Actions CI/CD pipeline --------------------------------------------------
+# ZenPharma Development Environment - managed by GitHub Actions CI/CD  --------------------------------------------------
 
 locals {
   project = var.project_name
