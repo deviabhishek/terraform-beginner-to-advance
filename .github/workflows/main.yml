@@ -5,15 +5,15 @@ on:
   push:
     branches: [main]
     paths:
-      - 'envs/dev/**'
-      - 'modules/**'
+      - 'infra/envs/dev/**'
+      - 'infra/modules/**'
       - '.github/workflows/terraform.yml'
 
   pull_request:
     branches: [main]
     paths:
-      - 'envs/dev/**'
-      - 'modules/**'
+      - 'infra/envs/dev/**'
+      - 'infra/modules/**'
       - '.github/workflows/terraform.yml'
 
   workflow_dispatch:
@@ -33,7 +33,6 @@ on:
         required: false
         type: string
 
-# AWS Access Key authentication - OIDC not used
 permissions:
   contents: read
 
@@ -41,7 +40,6 @@ env:
   TF_VERSION: '1.14.7'
   AWS_REGION: ap-southeast-2
 
-# Prevent concurrent Terraform operations
 concurrency:
   group: terraform-zenpharma-dev
   cancel-in-progress: false
@@ -60,7 +58,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: envs/dev
+        working-directory: infra/envs/dev
 
     steps:
       - name: Checkout code
@@ -80,10 +78,11 @@ jobs:
 
       - name: Verify AWS identity
         run: aws sts get-caller-identity
+        working-directory: .
 
       - name: Terraform Format Check
         run: terraform fmt -check -recursive
-        working-directory: .
+        working-directory: infra
 
       - name: Terraform Init
         run: terraform init
@@ -106,7 +105,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: tfplan
-          path: envs/dev/tfplan
+          path: infra/envs/dev/tfplan
           retention-days: 1
           if-no-files-found: error
 
@@ -120,15 +119,14 @@ jobs:
     needs: plan
 
     if: |
-      (github.ref == 'refs/heads/main' && github.event_name == 'push') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
 
-    # GitHub environment approval gate
     environment: dev
 
     defaults:
       run:
-        working-directory: envs/dev
+        working-directory: infra/envs/dev
 
     steps:
       - name: Checkout code
@@ -153,7 +151,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: tfplan
-          path: envs/dev
+          path: infra/envs/dev
 
       - name: Terraform Apply
         run: terraform apply -no-color -auto-approve tfplan
@@ -173,7 +171,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: envs/dev
+        working-directory: infra/envs/dev
 
     steps:
       - name: Checkout code
@@ -210,7 +208,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: destroy-tfplan
-          path: envs/dev/destroy.tfplan
+          path: infra/envs/dev/destroy.tfplan
           retention-days: 1
           if-no-files-found: error
 
@@ -232,7 +230,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: envs/dev
+        working-directory: infra/envs/dev
 
     steps:
       - name: Checkout code
@@ -257,7 +255,7 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: destroy-tfplan
-          path: envs/dev
+          path: infra/envs/dev
 
       - name: Apply Destroy Plan
         run: terraform apply -auto-approve -no-color destroy.tfplan
