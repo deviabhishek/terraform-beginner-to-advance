@@ -55,9 +55,43 @@ concurrency:
 
 jobs:
 
-  # ==================================
-  # 1. TERRAFORM PLAN
-  # ==================================
+  # ==========================================
+  # 1. PULL REQUEST VALIDATION
+  # ==========================================
+
+  validate:
+    name: Terraform Validation
+    runs-on: ubuntu-latest
+
+    if: github.event_name == 'pull_request'
+
+    defaults:
+      run:
+        working-directory: infrastructure_step-one/envs/dev
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+        working-directory: infrastructure_step-one
+
+      - name: Terraform Init Without Backend
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform Validate
+        run: terraform validate -no-color
+
+
+  # ==========================================
+  # 2. TERRAFORM PLAN
+  # ==========================================
 
   plan:
     name: Terraform Plan
@@ -65,9 +99,10 @@ jobs:
 
     if: |
       github.event_name == 'push' ||
-      github.event_name == 'pull_request' ||
-      (github.event_name == 'workflow_dispatch' &&
-       inputs.action != 'destroy')
+      (
+        github.event_name == 'workflow_dispatch' &&
+        (inputs.action == 'plan' || inputs.action == 'apply')
+      )
 
     defaults:
       run:
@@ -89,9 +124,8 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Verify AWS identity
+      - name: Verify AWS Identity
         run: aws sts get-caller-identity
-        working-directory: .
 
       - name: Terraform Format Check
         run: terraform fmt -check -recursive
@@ -122,9 +156,10 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # ==================================
-  # 2. MANUAL TERRAFORM APPLY
-  # ==================================
+
+  # ==========================================
+  # 3. MANUAL TERRAFORM APPLY
+  # ==========================================
 
   apply:
     name: Terraform Apply
@@ -133,12 +168,8 @@ jobs:
 
     if: |
       needs.plan.result == 'success' &&
-      (
-        (github.event_name == 'push' &&
-         github.ref == 'refs/heads/master') ||
-        (github.event_name == 'workflow_dispatch' &&
-         inputs.action == 'apply')
-      )
+      github.event_name == 'workflow_dispatch' &&
+      inputs.action == 'apply'
 
     environment: dev
 
@@ -182,9 +213,10 @@ jobs:
           TF_VAR_db_password: ${{ secrets.DEV_DB_PASSWORD }}
           TF_VAR_jwt_secret: ${{ secrets.DEV_JWT_SECRET }}
 
-  # ==================================
-  # 3. TERRAFORM DESTROY PLAN
-  # ==================================
+
+  # ==========================================
+  # 4. TERRAFORM DESTROY PLAN
+  # ==========================================
 
   destroy-plan:
     name: Terraform Destroy Plan
@@ -238,9 +270,10 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # ==================================
-  # 4. MANUAL TERRAFORM DESTROY
-  # ==================================
+
+  # ==========================================
+  # 5. MANUAL TERRAFORM DESTROY
+  # ==========================================
 
   destroy:
     name: Terraform Destroy
