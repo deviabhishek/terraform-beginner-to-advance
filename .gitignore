@@ -34,3 +34,12 @@ Thumbs.db
 # IDE
 .idea/
 .vscode/
+
+#python virtual environment
+.venv/
+
+#python cache
+__pycache__/
+*.pyc
+#Environment variables and secrets
+.env
