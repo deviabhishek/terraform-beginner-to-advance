@@ -40,7 +40,6 @@ env:
   TF_VERSION: '1.14.7'
   AWS_REGION: ap-southeast-2
 
-  # Non-sensitive Terraform variables
   TF_VAR_project_name: pharma
   TF_VAR_env: dev
   TF_VAR_region: ap-southeast-2
@@ -64,7 +63,11 @@ jobs:
     name: Terraform Plan
     runs-on: ubuntu-latest
 
-    if: github.event_name != 'workflow_dispatch' || inputs.action != 'destroy'
+    if: |
+      github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.action != 'destroy')
 
     defaults:
       run:
@@ -119,7 +122,7 @@ jobs:
           if-no-files-found: error
 
   # ==================================
-  # 2. TERRAFORM APPLY
+  # 2. MANUAL TERRAFORM APPLY
   # ==================================
 
   apply:
@@ -128,8 +131,13 @@ jobs:
     needs: plan
 
     if: |
-      (github.event_name == 'push' && github.ref == 'refs/heads/master') ||
-      (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
+      needs.plan.result == 'success' &&
+      (
+        (github.event_name == 'push' &&
+         github.ref == 'refs/heads/master') ||
+        (github.event_name == 'workflow_dispatch' &&
+         inputs.action == 'apply')
+      )
 
     environment: dev
 
@@ -164,6 +172,9 @@ jobs:
 
       - name: Terraform Apply
         run: terraform apply -input=false -no-color -auto-approve tfplan
+        env:
+          TF_VAR_db_password: ${{ secrets.DEV_DB_PASSWORD }}
+          TF_VAR_jwt_secret: ${{ secrets.DEV_JWT_SECRET }}
 
   # ==================================
   # 3. TERRAFORM DESTROY PLAN
@@ -221,7 +232,7 @@ jobs:
           if-no-files-found: error
 
   # ==================================
-  # 4. TERRAFORM DESTROY
+  # 4. MANUAL TERRAFORM DESTROY
   # ==================================
 
   destroy:
@@ -230,6 +241,7 @@ jobs:
     needs: destroy-plan
 
     if: |
+      needs.destroy-plan.result == 'success' &&
       github.event_name == 'workflow_dispatch' &&
       inputs.action == 'destroy' &&
       inputs.confirm_destroy == 'destroy'
@@ -267,3 +279,6 @@ jobs:
 
       - name: Apply Destroy Plan
         run: terraform apply -input=false -auto-approve -no-color destroy.tfplan
+        env:
+          TF_VAR_db_password: ${{ secrets.DEV_DB_PASSWORD }}
+          TF_VAR_jwt_secret: ${{ secrets.DEV_JWT_SECRET }}
