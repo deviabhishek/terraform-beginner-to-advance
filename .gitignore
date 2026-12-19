@@ -1,45 +1,102 @@
-# Terraform state — NEVER commit state files
+
+# ==================================================
+# TERRAFORM STATE - NEVER COMMIT STATE FILES
+# ==================================================
 **/*.tfstate
 **/*.tfstate.*
 **/.terraform/
-**/.terraform.lock.hcl
 
-# Terraform plan output
+# Keep provider lock files committed
+!**/.terraform.lock.hcl
+
+# ==================================================
+# TERRAFORM PLAN OUTPUT
+# ==================================================
 *.tfplan
 *.tfplan.json
+tfplan
+tfplan.json
+**/tfplan.json
 
-# Sensitive variable files
+# ==================================================
+# SENSITIVE VARIABLE FILES
+# ==================================================
 *.tfvars
 *.tfvars.json
 !example.tfvars
+!*.example.tfvars
 
-# Crash logs
+# ==================================================
+# TERRAFORM CRASH LOGS
+# ==================================================
 crash.log
 crash.*.log
 
-# Override files (local developer overrides)
+# ==================================================
+# TERRAFORM OVERRIDE FILES
+# ==================================================
 override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
 
-# Terraform CLI config
+# ==================================================
+# TERRAFORM CLI CONFIGURATION
+# ==================================================
 .terraformrc
 terraform.rc
 
-# OS files
+# ==================================================
+# PYTHON VIRTUAL ENVIRONMENT
+# ==================================================
+.venv/
+venv/
+env/
+
+# ==================================================
+# PYTHON CACHE
+# ==================================================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ==================================================
+# PYTHON BUILD FILES
+# ==================================================
+build/
+dist/
+*.egg-info/
+
+# ==================================================
+# ENVIRONMENT VARIABLES AND SECRETS
+# ==================================================
+.env
+.env.*
+!.env.example
+
+# ==================================================
+# TEST AND COVERAGE OUTPUT
+# ==================================================
+.coverage
+.coverage.*
+htmlcov/
+
+# ==================================================
+# OS FILES
+# ==================================================
 .DS_Store
 Thumbs.db
 
+# ==================================================
 # IDE
+# ==================================================
 .idea/
 .vscode/
 
-#python virtual environment
-.venv/
-
-#python cache
-__pycache__/
-*.pyc
-#Environment variables and secrets
-.env
+# ==================================================
+# LOG FILES
+# ==================================================
+*.log
