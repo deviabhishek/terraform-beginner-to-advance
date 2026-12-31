@@ -125,10 +125,10 @@ print()
 ENV            = prompt_choice("ENV", "Target environment (determines which Secrets Manager paths to sync)",
                                ["dev", "qa", "prod"])
 AWS_REGION     = prompt("AWS_REGION", "AWS region where your Secrets Manager secrets are stored",
-                        "us-east-1", "us-east-1")
+                        "ap-southeast-2", "ap-southeast-2")
 AWS_ACCOUNT_ID = prompt("AWS_ACCOUNT_ID",
                         "AWS account ID (12-digit number - find it in the top-right of the AWS console, or run: aws sts get-caller-identity --query Account --output text)",
-                        "<aws-account-id>", "873135413040")
+                        "<aws-account-id>", "562732751974")
 
 default_role   = f"pharma-{ENV}-eso-role"
 ESO_ROLE_NAME  = prompt("ESO_ROLE_NAME",
